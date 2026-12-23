@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inside a tooth</title>
+<meta name="claude:search" content="An animated 3D explainer of a human molar. Four chapters in English and Hindi show the layers, decay and filling, root canal treatment with crown, and extraction with healing and implant, with a bar for what the patient may feel. Play a chapter, go step by step, or drag to turn it. Mint stage, ivory tooth and pink gum. Also known as a dental anatomy animation, tooth cross-section or cavity explainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Mukta:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--stage:light-dark(#8ed3c7,#0f4f50);--bg:light-dark(#ffffff,#0a2526);--ink:light-dark(#0d2f30,#eefaf6);--hot:light-dark(#c22f4b,#ff8fa0);--on:light-dark(#ffffff,#0a2526)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.5 Figtree,Mukta,system-ui,sans-serif}
+#stage{position:relative;flex:1 1 0;min-height:0;background:var(--stage);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+svg path{fill:none;stroke:var(--ink);stroke-width:1.5}svg circle{fill:var(--ink);stroke:var(--stage);stroke-width:1.5}
+#tags b{position:absolute;top:0;padding:2px 10px;border-radius:6px;background:var(--bg);font-size:15px;white-space:nowrap;pointer-events:none}
+#fail{position:absolute;inset:40% 24px auto;text-align:center}
+main{flex:none;padding:16px 24px 12px}
+h1{margin:0 0 4px;font-size:15px;font-weight:500}
+h2{margin:0;font-size:28px;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+#say{margin:6px 0 8px;max-width:62ch;min-height:3em}
+nav{display:flex;gap:8px;align-items:center}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+nav button{border:1.5px solid currentColor}
+#play{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:84px;font-weight:700}
+#lang{margin-left:auto}
+#tabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;margin:-4px 0 10px;border-bottom:1.5px solid var(--stage)}
+#tabs button{padding:0 4px;border-radius:8px 8px 0 0}
+#tabs button[aria-current=true]{background:var(--stage);font-weight:700}
+#sense{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;max-width:62ch;min-height:3.2em;align-content:start}
+#sense i{height:10px;border-radius:5px;background:var(--stage);overflow:hidden}#sense u{display:block;height:100%;width:0;background:var(--hot)}
+#feel{grid-column:1/-1;font-weight:700;line-height:1.35}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+ol{display:none}
+small{display:block;margin-top:8px;font-size:13px;line-height:1.4}
+input{appearance:none;display:block;width:100%;height:32px;margin:0;background:none;cursor:pointer}
+input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--stage)}
+input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--hot)}
+input::-moz-range-track{height:4px;border-radius:2px;background:var(--stage)}
+input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--hot)}
+[hidden]{display:none!important}
+@media(max-width:480px){main{padding:12px 16px 10px}h2{font-size:22px}h1{display:none}#say{min-height:5.6em;line-height:1.4;font-size:15px}#tabs button,#feel,#feels{font-size:14px}#sense{min-height:4em}#full{display:none}nav button{padding:0 10px}small{font-size:13px;margin-top:4px;line-height:1.3}#tags b{font-size:13px;padding:2px 7px}}
+@media(min-width:940px) and (min-height:640px){
+ body{flex-direction:row}#stage{order:0}main{width:440px;padding:24px 28px;display:flex;flex-direction:column;overflow-y:auto}
+ main>*{flex:none}h2{font-size:32px}#say{min-height:6em}#sense{min-height:5.6em}
+ ol{display:block;list-style:none;margin:0 0 auto;padding:0;order:5}ol button{display:block;width:100%;min-height:36px;padding:0 10px;text-align:left}
+ ol button:hover{text-decoration:underline}ol button[aria-current=true]{background:var(--hot);color:var(--on);font-weight:700}
+ small{order:6;padding-top:12px}nav{margin-bottom:12px}nav button{padding:0 10px}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" aria-label="3D model of a molar in gum and bone"></canvas>
+  <svg id="lines" aria-hidden="true"></svg><div id="tags"></div>
+  <p id="fail" hidden>This animation needs WebGL, which is turned off or unavailable in this browser.</p>
+</div>
+<main>
+  <div id="tabs"></div>
+  <h1 id="title">Inside a tooth</h1>
+  <h2 id="name"></h2>
+  <p id="say"></p>
+  <div id="sense"><span id="feels"></span><i><u id="dial"></u></i><strong id="feel"></strong></div>
+  <input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Position in the chapter">
+  <nav><button id="prev">Back</button><button id="play">Play</button><button id="next">Next</button><button id="lang"></button><button id="full">Full screen</button></nav>
+  <ol id="list"></ol>
+  <small id="note"></small>
+</main>
+
+<script type="x-shader" id="fs">
+precision highp float;
+uniform vec2 res, view;             // pixels; yaw, pitch
+uniform vec3 look, stage, col[14];
+uniform float zoom, cutT, cutG, D, K, Q, F, C, A, E, J, Js, B, N, Nd, V, W, X, G, H, I, beat;
+// cutT/cutG: cut plane for tooth/gum. D decay, K cleaned, Q canals filled, F cavity filled, C crown on, A abscess.
+// E pulp removed, J/Js file depth and side, B broken, N numb, Nd needle, V forceps, W rock, X lifted out,
+// G clot, H healed, I implant, beat pain pulse.
+
+float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.)/k; return min(a, b) - h*h*k*.25; }
+float rbox(vec3 p, vec3 b, float r){ vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
+float cap(vec3 p, vec3 a, vec3 b, float r){ p -= a; b -= a; return length(p - b*clamp(dot(p, b)/dot(b, b), 0., 1.)) - r; }
+
+// Both roots share one mirrored axis; returns offset from it, h = 0 at the neck, 1 at the tip.
+vec3 axis(vec3 p, float top, out float h){
+  h = clamp((.12 - p.y)/1.74, 0., top);
+  return vec3(abs(p.x) - (.25 + .2*h + .09*sin(h*3.14)), p.y - (.12 - 1.74*h), p.z);
+}
+float body(vec3 p){
+  vec3 q = p - vec3(0., .48, 0.);
+  q.xz /= mix(.8, 1., smoothstep(-.5, .12, q.y));
+  float d = rbox(q, vec3(.65, .46, .56), .3);
+  d = smin(d, length(vec3(abs(p.x) - .33, p.y - .8, abs(p.z) - .27)) - .28, .1);
+  d = -smin(-d, length(p - vec3(0., 1.12, 0.)) - .2, .12);
+  float h; vec3 a = axis(p, 1., h); a.z *= .72;
+  return smin(d, length(a) - mix(.29, .085, h), .16);
+}
+float pulp(vec3 p){
+  float d = rbox(p - vec3(0., .27, 0.), vec3(.27, .11, .17), .1);
+  d = smin(d, cap(vec3(abs(p.x), p.yz), vec3(.17, .32, 0.), vec3(.24, .55, 0.), .035), .08);
+  float h; vec3 a = axis(p, 1.3, h);
+  return smin(d, length(a) - mix(.07, .034, min(h, 1.)), .08);
+}
+float decay(vec3 p){                 // narrow through enamel, wide once in dentin
+  float y = mix(1., .42, D), r = .05 + .08*D;
+  float d = cap(p, vec3(0., 1.1, 0.), vec3(0., y + r, 0.), r);
+  float w = .25*smoothstep(.35, 1., D);
+  vec3 q = p - vec3(0., .62, 0.);
+  if (w > .01) d = smin(d, (length(q*vec3(.75, 1.15, .9)) - w)*.85, .06);
+  return d + .1*(1. - smoothstep(0., .1, D));
+}
+float hole(vec3 p){
+  float d = decay(p) + mix(.045, 0., K) + .25*(1. - smoothstep(.3, .45, D));
+  return max(d, mix(.2, 1.3, F) - p.y);
+}
+float ramp(float y){ return smoothstep(.02, .4, y); }
+float crown(vec3 p){
+  p.y -= (1. - C)*1.6;
+  float b = body(p);
+  return max(max(b - .015, -(b + .1)), .1 - p.y);
+}
+float gum(vec3 p, float b){
+  p.y -= .09*exp(-max(b, 0.)*7.);
+  return rbox(p - vec3(0., -.93, 0.), vec3(1.3, 1.02, .82), .1);
+}
+bool gone(){ return X > .995; }
+vec3 lifted(vec3 p){                 // undo the tooth's own movement
+  p.y -= X*3.1 - .7;
+  float c = cos(W), s = sin(W);
+  p.yz = mat2(c, s, -s, c)*p.yz; p.xy = mat2(c, s*.5, -s*.5, c)*p.xy;
+  p.y -= .7;
+  return p;
+}
+float bite(vec3 p){                  // everything above a sloping, jagged break is lost
+  return .62 - dot(p, vec3(.51, .86, 0.)) + .035*sin(p.x*15. + p.z*9.)*sin(p.z*13.) + (1. - B)*.7;
+}
+float grip(vec3 p){
+  p.y -= (1. - V)*2.4; p.z = abs(p.z);
+  return min(cap(p, vec3(-.1, .2, .62), vec3(-.1, .95, .7), .075), cap(p, vec3(-.1, .95, .7), vec3(-.1, 2.6, .12), .09));
+}
+float implant(vec3 p){
+  p.y -= (1. - I)*2.4;
+  float r = length(p.xz), taper = mix(.13, .2, smoothstep(-1.4, -.2, p.y));
+  float screw = max(r - taper - .018*sin(p.y*46. + atan(p.z, p.x)), abs(p.y + .62) - .78);
+  return screw*.8;
+}
+float tool(vec3 p){
+  float d = 9.;
+  if (J > .01) {                     // canal file: bends with the canal, leans out through the opening
+    vec3 q = vec3(p.x*Js, p.yz); float h, up = (1. - J)*1.7; q.y -= up;
+    vec3 a = axis(q, 1., h);
+    if (q.x > 0.) d = length(a) - mix(.036, .016, h);
+    d = min(d, cap(q, vec3(.25, .12, 0.), vec3(0., 1.25, 0.), .034));
+    d = min(d, cap(q, vec3(-.02, 1.32, 0.), vec3(-.09, 1.62, 0.), .085));
+  }
+  if (Nd > .01) {
+    vec3 q = p - vec3(-.86, -.05, -.12) - (1. - Nd)*vec3(-.8, 2.2, 0.), n = normalize(vec3(-.32, .9, .1));
+    d = min(d, min(cap(q, vec3(0.), n*.6, .014), min(cap(q, n*.68, n*1.3, .1), cap(q, n*1.3, n*1.75, .035))));
+  }
+  return d;
+}
+float map(vec3 p){
+  bool moved = X > .001 || abs(W) > .0005;
+  float b = body(p), g = gum(p, b), d = 9.;
+  if (moved || E > .001) g = max(g, -max(b, mix(-1.9, .06, G) + .11*H - p.y));       // the socket, filled up to the clot
+  d = max(g, p.z - cutG);
+  if (!gone()) {
+    vec3 q = moved ? lifted(p) : p;
+    float t = moved ? body(q) : b;
+    if (C > .001) t += .1*ramp(p.y);
+    t = max(t, p.z - cutT);
+    if (D > .3) t = max(t, -hole(q));
+    if (B > .001) t = max(t, -bite(q));
+    if (E > .001) t = max(t, -max(pulp(q), max(max(mix(.7, -1.6, E), mix(-1.75, .5, Q)), mix(-2., 1.3, F)) - q.y));
+    if (C > .001) t = min(t, max(crown(p), p.z - cutT));
+    if (V > .001) t = min(t, grip(q));
+    d = min(d, t);
+  }
+  if (I > .001) { vec3 q = p; q.y -= (1. - I)*3.4; d = min(d, min(implant(p), max(body(q), .12 - q.y))); }
+  if (J > .01 || Nd > .01) d = min(d, tool(p));
+  return d;
+}
+int part(vec3 p){
+  float b = body(p), u = pulp(p);
+  if ((J > .01 || Nd > .01) && tool(p) < .003) return 13;
+  if (I > .001) { if (implant(p) < .003) return 13; vec3 q = p; q.y -= (1. - I)*3.4; if (max(body(q), .12 - q.y) < .003) return 10; }
+  bool moved = X > .001 || abs(W) > .0005;
+  if (!gone()) {
+    vec3 q = moved ? lifted(p) : p;
+    float t = moved ? body(q) : b, w = moved ? pulp(q) : u;
+    if (V > .001 && grip(q) < .003) return 13;
+    if (C > .001 && crown(p) < .004) return 10;
+    if (t < .004) {
+      if (D > .0 && decay(q) < (F > .001 ? .004 : mix(.004, -.012, K))) return F > .001 ? 8 : 7;
+      if (B > .01 && bite(q) < .03 + .02*sin(q.x*23.)*sin(q.z*19.)) return 7;
+      if (w < 0.) return Q > .001 && q.y < mix(-1.75, .7, Q) ? 9 : 2;
+      if (t > -.17*ramp(q.y) && q.y > .02) return 0;
+      if (t > -.035 && q.y <= .02) return 3;
+      return 1;
+    }
+  }
+  if (p.y < -1.55 && u < 0. && H < .5) return 2;
+  if (A > .01 && length(p - vec3(.45, -1.68, 0.)) < .24*A) return 11;
+  if (gone() && G > .001 && b < .004) {
+    if (H > .001 && p.y > .12 - .3*H) return 5;
+    return p.y < mix(-1.9, -.18, H) && H > .001 ? 6 : 12;
+  }
+  if (H > .5 && b < .06) return p.y < -.24 ? 6 : 5;
+  if (p.y < -.22 && b < .055) return 4;
+  if (p.y < -.3 + .05*sin(p.x*7.) && abs(p.z) < .68) return 6;
+  return 5;
+}
+vec3 turn(vec3 p){
+  float c = cos(view.y), s = sin(view.y); p.yz = vec2(c*p.y + s*p.z, -s*p.y + c*p.z);
+  c = cos(view.x); s = sin(view.x); p.xz = vec2(c*p.x - s*p.z, s*p.x + c*p.z);
+  return p;
+}
+void main(){
+  float unit = .5*min(res.y, res.x*1.05);
+  vec2 uv = (gl_FragCoord.xy - .5*res)/unit;
+  vec3 ro = turn(vec3(0., 0., 7.)) + look, rd = turn(normalize(vec3(uv, -3.6*zoom)));
+  gl_FragColor = vec4(stage, 1.);
+
+  float tall = 1.6*step(.001, max(max(C, V), max(max(J, Nd), max(I, X*step(X, .995)))));   // room above for tools
+  vec3 inv = 1./rd, m = (vec3(-.2*step(.001, Nd), -.1 + tall, 0.) - ro)*inv, e = abs(inv)*vec3(1.35 + .3*step(.001, Nd), 1.9 + tall, .9);
+  float near = max(max(m.x - e.x, m.y - e.y), m.z - e.z), far = min(min(m.x + e.x, m.y + e.y), m.z + e.z);
+  if (near > far) return;
+
+  float t = near, px = 1./(unit*3.6*zoom), edge = 1., d = 0.; bool hit = false;
+  for (int i = 0; i < 110; i++) {
+    d = map(ro + rd*t);
+    if (d < .0008) { hit = true; break; }
+    edge = min(edge, d/(t*px));
+    t += d*.78;
+    if (t > far) break;
+  }
+  if (!hit) {                         // soften the outline
+    if (edge < 1. ) gl_FragColor.rgb = mix(stage*.72, stage, edge);
+    return;
+  }
+  vec3 p = ro + rd*t; vec2 k = vec2(1., -1.)*.002;
+  vec3 n = normalize(k.xyy*map(p + k.xyy) + k.yyx*map(p + k.yyx) + k.yxy*map(p + k.yxy) + k.xxx*map(p + k.xxx));
+  int id = part(p - n*.002);
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 14; i++) if (i == id) c = col[i];
+
+  if (id == 6) c *= .93 + .1*smoothstep(-.3, .3, sin(p.x*31. + 2.*sin(p.y*17.))*sin(p.y*29. + 2.*sin(p.x*19.)));
+  if (id == 1 && p.z > cutT - .01) c *= .98 + .025*sin(atan(p.y - .25, p.x)*110.);
+  if (id == 2) c = mix(c, c*vec3(.62, .62, 1.35), smoothstep(.55, .8, sin(abs(p.x)*70. + p.y*9.)));
+
+  if (id == 2) c = mix(c, vec3(1., .5, .42), .55*beat);
+  if (id < 7 || id == 11) c = mix(c, vec3(.42, .58, .92), .42*N*(1. - smoothstep(.2, 1., length(p - vec3(-.6, -.35, 0.))/(2.*N + .01))));
+
+  vec3 L = turn(normalize(vec3(-.5, .75, .75))), H = normalize(L - rd);
+  float lit = .5 + .5*dot(n, L), ao = clamp(.55 + .45*(map(p + n*.09)/.09), 0., 1.);
+  float gloss = (id == 0 || id == 10) ? .5 : (id == 5 || id == 12) ? .22 : id == 13 ? .6 : .05;
+  c *= mix(vec3(.42, .46, .56), vec3(1.08, 1.05, 1.), lit)*ao;
+  c += gloss*pow(max(dot(n, H), 0.), 48.);
+  gl_FragColor = vec4(c, 1.);
+}
+</script>
+<script>
+{
+  // Materials, in the order the shader uses them.
+  const MAT = {enamel: '#fffaf0', dentin: '#f2cf86', pulp: '#d8324a', cementum: '#c79a5a', ligament: '#8b4fa3', gum: '#f0808f', bone: '#ecdcc0',
+               decay: '#4a2a1a', filling: '#5b9fe0', seal: '#f08a3c', crown: '#dfe9f5', abscess: '#d9c95a', clot: '#8c1626', steel: '#b9c4cc'};
+  // Labels: [English, Hindi], point on the model (x, y, z), side of the stage.
+  const TAG = {
+    crownTop: [['Crown', 'क्राउन (ऊपरी भाग)'], [-.45, .75, .5], 'l'], gumTop: [['Gum', 'मसूड़ा'], [.95, .06, .4], 'r'],
+    root: [['Root', 'जड़'], [.42, -.9, .15], 'r'], bone: [['Jawbone', 'जबड़े की हड्डी'], [-.98, -1.1, 0], 'l'], gum: [['Gum', 'मसूड़ा'], [-.98, -.08, 0], 'l'],
+    enamel: [['Enamel', 'इनेमल'], [-.57, .6, 0], 'l'], dentin: [['Dentin', 'डेंटिन'], [.38, .5, 0], 'r'],
+    pulp: [['Pulp', 'पल्प (नस)'], [.05, .27, 0], 'r'], canal: [['Root canal', 'रूट कैनाल'], [-.42, -.7, 0], 'l'], nerve: [['Nerve and blood supply', 'नस और खून की नली'], [.49, -1.78, 0], 'r'],
+    cementum: [['Cementum', 'सीमेंटम'], [.55, -.62, 0], 'r'], ligament: [['Ligament', 'लिगामेंट'], [.575, -.95, 0], 'r'],
+    decay: [['Decay', 'सड़न'], [0, .86, 0], 'r'], hole: [['Cavity', 'कीड़ा (गड्ढा)'], [0, .66, 0], 'r'], sore: [['Inflamed pulp', 'सूजी हुई नस'], [-.12, .27, 0], 'l'], abscess: [['Abscess (pus)', 'मवाद'], [.58, -1.78, 0], 'r'],
+    clean: [['Decay removed', 'सड़न साफ़'], [0, .66, 0], 'r'], empty: [['Cleaned canal', 'साफ़ की हुई नली'], [-.42, -.7, 0], 'l'],
+    seal: [['Sealed canal', 'बंद की हुई नली'], [-.42, -.7, 0], 'l'], cap: [['Artificial crown', 'कैप (क्राउन)'], [.6, .6, 0], 'r'], core: [['Filled cavity', 'भरा हुआ गड्ढा'], [-.05, .62, 0], 'l'],
+    filling: [['Filling', 'फिलिंग'], [0, .7, 0], 'r'], safe: [['Healthy pulp', 'स्वस्थ नस'], [-.05, .27, 0], 'l'],
+    broken: [['Broken crown', 'टूटा हुआ दाँत'], [.4, .42, 0], 'r'], numb: [['Numbed area', 'सुन्न किया भाग'], [-.8, -.1, 0], 'l'],
+    socket: [['Empty socket', 'खाली जगह'], [.3, -.5, 0], 'r'], clot: [['Blood clot', 'खून का थक्का'], [.3, -.4, 0], 'r'],
+    newBone: [['New bone', 'नई हड्डी'], [.3, -.9, 0], 'r'], newGum: [['Healed gum', 'भरा हुआ मसूड़ा'], [-.1, -.08, 0], 'l'],
+    implant: [['Implant', 'इम्प्लांट'], [.1, -.8, 0], 'r'], newTooth: [['New tooth', 'नया दाँत'], [-.4, .7, .4], 'l'],
+  };
+  const UI = {
+    title: ['Inside a tooth', 'दाँत के अंदर'], back: ['Back', 'पीछे'], next: ['Next', 'आगे'], play: ['Play', 'चलाएँ'], pause: ['Pause', 'रोकें'], full: ['Full screen', 'पूरी स्क्रीन'],
+    feels: ['You may feel', 'आपको महसूस हो सकता है'], of: ['Step $1 of $2', 'चरण $1 / $2'], lang: ['हिन्दी', 'English'],
+    note: ['Simplified model of a lower molar, for explanation only. Symptoms vary, and treatment depends on examination and X-rays. Drag the model to turn it.',
+           'यह निचली दाढ़ का सरल मॉडल है, केवल समझाने के लिए। लक्षण अलग हो सकते हैं। इलाज जाँच और एक्स-रे पर निर्भर है। घुमाने के लिए मॉडल को खींचें।'],
+  };
+  const CHAPTERS = [['The tooth', 'दाँत'], ['Decay', 'सड़न'], ['Root canal', 'रूट कैनाल'], ['Extraction', 'दाँत निकालना']];
+
+  const base = {yaw: -.3, pitch: .16, zoom: .95, y: -.42, cutT: 0, cutG: 0, D: 0, K: 0, Q: 0, F: 0, C: 0, A: 0,
+                E: 0, J: 0, Js: 1, B: 0, N: 0, Nd: 0, V: 0, W: 0, X: 0, G: 0, H: 0, I: 0, pain: 0};
+  const close = {zoom: 1.45, y: .3, yaw: -.22, pitch: .22}, sick = {D: 1, A: 1, B: 1, zoom: .85, y: -.3}, out = {...sick, A: 0, cutT: .9, N: 1, X: 1, pitch: .3};
+  const bump = (u, a, b) => ease((u - a)/.7)*(1 - ease((u - b)/.7));      // 0, up at a, down at b
+  // ch: chapter. v: how the model looks when the step is done. from: step to start from, if not the previous one.
+  // len, move: seconds in total and in motion. when: part of the move in which a value changes. fx: tools that come and go.
+  // en / hi: title, explanation, what the patient may feel. v.pain: 0 to 1.
+  const STEPS = [
+    {id: 'see', ch: 0, tags: ['crownTop', 'gumTop'], v: {cutT: .9, cutG: .9, yaw: -.6, pitch: .42, zoom: .9, y: -.5},
+     en: ['What you can see', 'The part above the gum is the crown. The bumps on top, called cusps, grind food.', 'Nothing. This is a healthy tooth.'],
+     hi: ['जो हिस्सा दिखता है', 'मसूड़े के ऊपर का हिस्सा क्राउन कहलाता है। ऊपर के उभार खाना पीसते हैं।', 'कुछ नहीं। यह स्वस्थ दाँत है।']},
+    {id: 'hidden', ch: 0, tags: ['root', 'bone', 'gum'], v: {cutT: .9, yaw: -.35},
+     en: ['What is hidden', 'Take away the front of the gum and bone. The roots are longer than the crown, and they anchor the tooth in the jaw.', 'Nothing. This is a healthy tooth.'],
+     hi: ['जो हिस्सा छिपा है', 'मसूड़ा और हड्डी हटाकर देखें। जड़ें ऊपर के हिस्से से लंबी होती हैं और दाँत को जबड़े में जमाए रखती हैं।', 'कुछ नहीं। यह स्वस्थ दाँत है।']},
+    {id: 'enamel', ch: 0, tags: ['enamel'], focus: ['enamel'], v: close,
+     en: ['Enamel, the shell', 'Now cut the tooth in half. Enamel is the hardest material in the body, but it has no living cells, so it cannot grow back once lost.', 'Nothing. Enamel has no nerves.'],
+     hi: ['इनेमल, बाहरी परत', 'अब दाँत को बीच से काटकर देखें। इनेमल शरीर की सबसे कठोर चीज़ है, पर एक बार नष्ट हो जाए तो दोबारा नहीं बनता।', 'कुछ नहीं। इनेमल में नस नहीं होती।']},
+    {id: 'dentin', ch: 0, tags: ['dentin'], focus: ['dentin'], v: {},
+     en: ['Dentin, the body', 'Dentin makes up most of the tooth. It is softer than enamel, and tiny tubes run through it towards the nerve.', 'Cold and sweet things sting if dentin is exposed.'],
+     hi: ['डेंटिन, बीच की परत', 'दाँत का ज़्यादातर हिस्सा डेंटिन है। यह इनेमल से नरम होता है और इसकी बारीक नलियाँ नस की ओर जाती हैं।', 'डेंटिन खुल जाए तो ठंडा और मीठा लगता है।']},
+    {id: 'pulp', ch: 0, tags: ['pulp', 'canal', 'nerve'], focus: ['pulp'], v: {},
+     en: ['Pulp, the living core', 'The pulp holds nerves and blood vessels. They enter at the root tips and run up through the root canals.', 'This is where toothache comes from.'],
+     hi: ['पल्प, जीवित भाग', 'पल्प में नसें और खून की नलियाँ होती हैं। वे जड़ की नोक से घुसकर रूट कैनाल से ऊपर आती हैं।', 'दाँत का दर्द यहीं से उठता है।']},
+    {id: 'hold', ch: 0, tags: ['cementum', 'ligament', 'bone', 'gum'], focus: ['cementum', 'ligament', 'gum', 'bone'], v: {zoom: 1, y: -.45},
+     en: ['What holds it in place', 'Cementum coats the roots. A thin ligament ties it to the bone and cushions every bite.', 'Pressure when you bite.'],
+     hi: ['दाँत कैसे टिका रहता है', 'जड़ों पर सीमेंटम की परत होती है। पतला लिगामेंट उसे हड्डी से बाँधता है और चबाने का झटका सहता है।', 'चबाते समय दबाव।']},
+
+    {id: 'start', ch: 1, from: 'enamel', tags: ['decay', 'enamel'], v: {...close, D: .3},
+     en: ['Decay begins', 'Bacteria turn sugar into acid, which dissolves enamel. Before a hole forms, fluoride and good cleaning can stop or reverse it.', 'Usually nothing. That is why check-ups matter.'],
+     hi: ['सड़न की शुरुआत', 'बैक्टीरिया मीठे से तेज़ाब बनाते हैं, जो इनेमल को गलाता है। गड्ढा बनने से पहले फ्लोराइड और अच्छी सफ़ाई इसे रोक सकती है।', 'अक्सर कुछ नहीं। इसीलिए नियमित जाँच ज़रूरी है।']},
+    {id: 'deep', ch: 1, tags: ['hole', 'dentin'], v: {...close, D: .72, pain: .4},
+     en: ['Decay reaches dentin', 'Dentin is softer, so decay spreads faster and wider under the surface. The hole now needs a filling.', 'A short sting with cold or sweet food.'],
+     hi: ['सड़न डेंटिन तक पहुँची', 'डेंटिन नरम होता है, इसलिए सड़न अंदर ही अंदर तेज़ी से फैलती है। अब फिलिंग की ज़रूरत है।', 'ठंडा या मीठा खाने पर थोड़ी देर की झनझनाहट।']},
+    {id: 'fill', ch: 1, tags: ['filling', 'safe'], len: 9, move: 5, when: {K: [.1, .45], F: [.55, 1]}, v: {...close, D: .72, K: 1, F: 1},
+     en: ['Treated now: a filling', 'The dentist cleans out the decay and fills the hole. The pulp stays alive, so a root canal is usually not needed.', 'Little during treatment. Mild sensitivity for some days.'],
+     hi: ['अभी इलाज: फिलिंग', 'डॉक्टर सड़न साफ़ करके गड्ढा भर देते हैं। नस जीवित रहती है, इसलिए आमतौर पर रूट कैनाल की ज़रूरत नहीं पड़ती।', 'इलाज में बहुत कम। कुछ दिन हल्की झनझनाहट।']},
+    {id: 'ache', ch: 1, from: 'deep', tags: ['sore', 'abscess'], len: 9, move: 3.4, when: {A: [.4, 1]}, v: {D: 1, A: 1, pain: 1},
+     en: ['Left untreated: it reaches the pulp', 'Bacteria infect the pulp. Infection can travel down the root and form an abscess in the bone. A filling alone is no longer enough.', 'Severe, throbbing pain, often at night. It can fade when the nerve dies, but infection remains.'],
+     hi: ['इलाज न हो तो: नस तक सड़न', 'बैक्टीरिया नस को संक्रमित कर देते हैं। संक्रमण जड़ से होकर हड्डी में मवाद बना सकता है। अब केवल फिलिंग काफ़ी नहीं।', 'तेज़, धड़कता दर्द, अक्सर रात में। नस मरने पर दर्द घट सकता है, पर संक्रमण रहता है।']},
+
+    {id: 'open', ch: 2, from: 'ache', tags: ['clean', 'sore'], len: 9, move: 5, when: {N: [.1, .4], K: [.5, 1]}, fx: u => ({Nd: bump(u, .3, 1.8)}), v: {D: 1, A: 1, K: 1, N: 1, pain: .1},
+     en: ['Numb and open', 'An injection numbs the tooth. The dentist then removes the decay and opens a path to the pulp.', 'A small prick, then numbness. Pressure, but not sharp pain.'],
+     hi: ['सुन्न करना और खोलना', 'इंजेक्शन से दाँत सुन्न किया जाता है। फिर डॉक्टर सड़न हटाकर नस तक रास्ता बनाते हैं।', 'हल्की चुभन, फिर सुन्नपन। दबाव लगेगा, तेज़ दर्द नहीं।']},
+    {id: 'file', ch: 2, tags: ['empty', 'abscess'], len: 11, move: 8, when: {E: [.12, .85]}, v: {D: 1, A: 1, K: 1, N: 1, E: 1, pain: .1, zoom: .85, y: -.15},
+     fx: u => { const side = u < 4.2 ? 1 : -1, w = side > 0 ? u - .6 : u - 4.3; return {Js: side, J: Math.min(1, bump(w, 0, 2.8)*(.86 + .14*Math.sin(u*9)))}; },
+     en: ['Clean the canals', 'Fine files remove the infected pulp from each canal. The canals are shaped and washed with disinfectant.', 'Vibration and pressure. Tell the dentist if anything hurts.'],
+     hi: ['नलियों की सफ़ाई', 'बारीक फ़ाइल से हर नली की संक्रमित नस निकाली जाती है। फिर नली को दवा से धोया जाता है।', 'हल्का कंपन और दबाव। दर्द हो तो डॉक्टर को बताएँ।']},
+    {id: 'seal', ch: 2, tags: ['seal'], len: 8, move: 4, v: {D: 1, A: .8, K: 1, E: 1, Q: 1, pain: .1},
+     en: ['Seal the canals', 'The clean canals are filled with a rubber-like material so that bacteria cannot return.', 'Tenderness when biting for a few days.'],
+     hi: ['नलियों को बंद करना', 'साफ़ नलियों में रबर जैसा पदार्थ भरा जाता है, ताकि बैक्टीरिया दोबारा न घुसें।', 'कुछ दिन चबाने पर हल्का दर्द।']},
+    {id: 'cap', ch: 2, tags: ['seal', 'core', 'cap'], len: 11, move: 6, when: {F: [.05, .4], C: [.5, .95], A: [.3, 1]}, v: {D: 1, K: 1, E: 1, Q: 1, F: 1, C: 1},
+     en: ['Fill and crown', 'The cavity is filled. Back teeth usually need a crown, because the tooth can otherwise break. The bone heals over the following months.', 'Back to normal chewing. You keep your own root.'],
+     hi: ['भरना और कैप लगाना', 'गड्ढा भर दिया जाता है। दाढ़ पर अक्सर कैप ज़रूरी होती है, नहीं तो दाँत टूट सकता है। हड्डी कुछ महीनों में भर जाती है।', 'सामान्य रूप से चबाना। आपकी अपनी जड़ बनी रहती है।']},
+
+    {id: 'lost', ch: 3, from: 'ache', tags: ['broken', 'abscess'], v: {...sick, pain: .8},
+     en: ['When a tooth cannot be saved', 'If too much of the tooth is broken or infected, a filling or crown has nothing to hold on to. Removal is then the last option.', 'Pain, swelling or a bad taste. Sometimes nothing at all.'],
+     hi: ['जब दाँत बच नहीं सकता', 'दाँत बहुत टूट या सड़ जाए तो फिलिंग या कैप टिक नहीं पाती। तब दाँत निकालना आख़िरी उपाय है।', 'दर्द, सूजन या मुँह में ख़राब स्वाद। कभी-कभी कुछ नहीं।']},
+    {id: 'numb', ch: 3, tags: ['numb'], len: 8, move: 4, when: {N: [.4, 1], cutT: [0, .3]}, fx: u => ({Nd: bump(u, .5, 2.9)}), v: {...sick, cutT: .9, N: 1, pain: .1},
+     en: ['Numb the area', 'An injection numbs the tooth, gum and bone. For lower back teeth it is often given further back in the jaw than shown here.', 'A small prick, then a heavy, numb lip and gum.'],
+     hi: ['सुन्न करना', 'इंजेक्शन से दाँत, मसूड़ा और हड्डी सुन्न हो जाते हैं। निचली दाढ़ में सुई अक्सर यहाँ दिखाई जगह से पीछे लगती है।', 'हल्की चुभन, फिर होंठ और मसूड़ा भारी और सुन्न।']},
+    {id: 'lift', ch: 3, tags: ['socket'], len: 11, move: 8, when: {X: [.62, 1], A: [.6, .9]}, v: {...out, pain: .1},
+     fx: u => ({V: u < 8 ? ease((u - .4)/1.4) : 0, W: .11*Math.sin((u - 2)*3.4)*bump(u, 2, 4.6)}),
+     en: ['Loosen and lift out', 'The dentist rocks the tooth gently. This widens the socket and frees the ligament, and the tooth lifts out.', 'Pushing and pressure, sometimes a cracking sound. No sharp pain.'],
+     hi: ['ढीला करके निकालना', 'डॉक्टर दाँत को धीरे-धीरे हिलाते हैं। इससे जगह चौड़ी होती है, लिगामेंट छूटता है और दाँत बाहर आ जाता है।', 'धक्का और दबाव, कभी चटकने की आवाज़। तेज़ दर्द नहीं।']},
+    {id: 'clot', ch: 3, tags: ['clot'], len: 10, move: 3.5, v: {...out, N: 0, G: 1, pain: .35},
+     en: ['Protect the clot', 'Bite firmly on the gauze as told. A clot fills the socket and starts healing. For 24 hours do not rinse hard, spit, smoke or use a straw.', 'Soreness for a few days. Call the dentist if pain worsens after day 2 or 3, or if bleeding, fever or swelling continues.'],
+     hi: ['थक्के को बचाएँ', 'गॉज़ (पट्टी) को बताए अनुसार दबाकर रखें। खून का थक्का घाव भरता है। 24 घंटे ज़ोर से कुल्ला न करें, न थूकें, न धूम्रपान करें, न स्ट्रॉ से पिएँ।', 'कुछ दिन दर्द। दूसरे-तीसरे दिन के बाद दर्द बढ़े, या खून, बुखार या सूजन बनी रहे तो डॉक्टर को बताएँ।']},
+    {id: 'heal', ch: 3, tags: ['newBone', 'newGum'], len: 9, move: 5, v: {...out, N: 0, G: 1, H: 1},
+     en: ['The socket heals', 'Gum closes over the gap within weeks. New bone fills the socket over several months.', 'Usually comfortable after one to two weeks.'],
+     hi: ['घाव का भरना', 'कुछ हफ़्तों में मसूड़ा भर जाता है। कुछ महीनों में नई हड्डी बन जाती है।', 'अक्सर एक-दो हफ़्ते में आराम।']},
+    {id: 'gap', ch: 3, tags: ['newTooth', 'implant'], len: 10, move: 5, v: {...out, N: 0, G: 1, H: 1, I: 1, y: -.42, zoom: .95},
+     en: ['Replace the tooth', 'A gap lets nearby teeth drift. Ask about an implant (shown here), a bridge or a removable denture.', 'Able to chew on that side again.'],
+     hi: ['नया दाँत लगाना', 'खाली जगह से पास के दाँत खिसक सकते हैं। इम्प्लांट (यहाँ दिखाया है), ब्रिज या निकलने वाले दाँत के बारे में पूछें।', 'उस तरफ़ से फिर चबा सकेंगे।']},
+  ];
+
+  const $ = id => document.getElementById(id), cv = $('cv'), clamp = x => Math.max(0, Math.min(1, x));
+  function ease(x) { x = clamp(x); return x*x*(3 - 2*x); }
+  let T = 0;
+  STEPS.forEach((s, i) => { s.at = T; s.len ??= 8; s.move ??= 2.6; T += s.len; s.v = {...base, ...s.v}; s.prev = s.from ? STEPS.find(q => q.id === s.from) : STEPS[Math.max(0, i - 1)]; });
+  const names = Object.keys(MAT), hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)/255), mat = names.map(n => hex(MAT[n]));
+  const GL = Object.keys(base).filter(k => !['yaw', 'pitch', 'y', 'pain'].includes(k));
+
+  let gl, U, t = 0, stop = 0, last = 0, yaw = 0, tip = 0, drag = null, shown = -1, stage = [0, 0, 0], sharp = Math.min(devicePixelRatio || 1, 2), slow = 0;
+  let playing = false, lang = 0;
+  try { lang = +localStorage.getItem('tooth-lang') || 0; } catch {}
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const index = () => STEPS.findLastIndex(s => t >= s.at), span = ch => { const q = STEPS.filter(s => s.ch === ch); return [q[0].at, q.at(-1).at + q.at(-1).len - .02, q]; };
+
+  function setup() {
+    gl = cv.getContext('webgl', {antialias: false, alpha: false});
+    if (!gl) return false;
+    const pr = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, $('fs').textContent.trim()]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      gl.attachShader(pr, s);
+    }
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(pr, 'p');
+    gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    U = Object.fromEntries(['res', 'view', 'look', 'stage', 'col', 'beat', ...GL].map(n => [n, gl.getUniformLocation(pr, n)]));
+    return true;
+  }
+  function theme() {
+    const c = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+    c.fillStyle = getComputedStyle($('stage')).backgroundColor; c.fillRect(0, 0, 1, 1);
+    stage = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map(x => x/255);
+  }
+
+  function pose() {
+    const i = index(), s = STEPS[i], u = t - s.at, from = s.prev, v = {};
+    for (const k in base) {
+      const [a, b] = s.when?.[k] || [0, ['yaw', 'pitch', 'zoom', 'y', 'pain'].includes(k) ? Math.min(1, 2.4/s.move) : 1];
+      v[k] = from.v[k] + (s.v[k] - from.v[k])*ease((u/s.move - a)/(b - a));
+    }
+    if (s.fx) Object.assign(v, s.fx(u));
+    v.yaw += .13*Math.sin(t*.55) + yaw; v.pitch = Math.max(-1.3, Math.min(1.3, v.pitch + tip));
+    const e = ease(u/1.5), dim = (st, n) => st.focus && !st.focus.includes(n) ? 1 : 0;
+    const col = mat.flatMap((c, j) => { const w = .62*(dim(from, names[j])*(1 - e) + dim(s, names[j])*e), g = (c[0] + c[1] + c[2])/3; return c.map((x, q) => x + (stage[q]*.55 + g*.4 - x)*w); });
+    return {i, s, u, v, col};
+  }
+
+  function words() {                    // everything that depends on step or language
+    const s = STEPS[shown], [a, b, q] = span(s.ch), tr = k => UI[k][lang], text = [s.en, s.hi][lang];
+    document.documentElement.lang = ['en', 'hi'][lang];
+    $('title').textContent = tr('title') + ' · ' + tr('of').replace('$1', q.indexOf(s) + 1).replace('$2', q.length);
+    $('name').textContent = text[0]; $('say').textContent = text[1]; $('feels').textContent = tr('feels'); $('feel').textContent = text[2];
+    $('prev').textContent = tr('back'); $('next').textContent = tr('next'); $('play').textContent = tr(playing ? 'pause' : 'play');
+    $('lang').textContent = tr('lang'); $('lang').lang = ['hi', 'en'][lang]; $('full').textContent = tr('full'); $('note').textContent = tr('note');
+    $('seek').min = a; $('seek').max = b; $('seek').setAttribute('aria-valuetext', text[0]);
+    $('tabs').innerHTML = CHAPTERS.map((c, i) => `<button id="part-${i}" aria-current="${i === s.ch}">${c[lang]}</button>`).join('');
+    $('list').innerHTML = q.map(x => `<li><button id="step-${x.id}" aria-current="${x === s}">${[x.en, x.hi][lang][0]}</button></li>`).join('');
+    $('tags').innerHTML = s.tags.map(k => `<b>${TAG[k][0][lang]}</b>`).join('');
+    $('lines').innerHTML = s.tags.map(() => '<g><path/><circle r="4.5"/></g>').join('');
+  }
+
+  function draw() {
+    const cw = cv.clientWidth, ch = cv.clientHeight, w = Math.round(cw*sharp), h = Math.round(ch*sharp);
+    if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const {i, s, u, v, col} = pose();
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(U.res, w, h); gl.uniform2f(U.view, v.yaw, v.pitch); gl.uniform3f(U.look, 0, v.y, 0);
+    gl.uniform3fv(U.stage, stage); gl.uniform3fv(U.col, col);
+    gl.uniform1f(U.beat, v.pain*(.5 + .5*Math.sin(t*7)));
+    for (const k of GL) gl.uniform1f(U[k], v[k]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (i !== shown) { shown = i; words(); }
+    $('seek').value = t; $('dial').style.width = v.pain*100 + '%';
+    labels(s, v, cw, ch, ease((u - s.move*.8)/.5));
+  }
+
+  // Same camera as the shader, so labels stay on the model.
+  function project([x, y, z], v, cw, ch) {
+    y -= v.y;
+    let c = Math.cos(v.yaw), n = Math.sin(v.yaw), X = c*x + n*z, Z = -n*x + c*z;
+    c = Math.cos(v.pitch); n = Math.sin(v.pitch);
+    const Y = c*y - n*Z; Z = n*y + c*Z;
+    const k = .5*Math.min(ch, cw*1.05)*3.6*v.zoom/(7 - Z);
+    return [cw/2 + X*k, ch/2 - Y*k];
+  }
+  function labels(s, v, cw, ch, show) {
+    const bs = $('tags').children, gs = $('lines').children, pad = cw < 480 ? 8 : Math.max(16, cw/2 - Math.min(ch, cw)*.78);
+    const L = s.tags.map((k, j) => { const [x, y] = project(TAG[k][1], v, cw, ch); return {x, y, ly: y - 14, side: TAG[k][2], b: bs[j], g: gs[j]}; });
+    for (const side of 'lr') {
+      const q = L.filter(l => l.side === side).sort((a, b) => a.y - b.y);
+      q.forEach((l, j) => l.ly = Math.max(l.ly, j ? q[j - 1].ly + 36 : 8));
+      for (let j = q.length - 1, max = ch - 36; j >= 0; j--) { q[j].ly = Math.min(q[j].ly, max); max = q[j].ly - 36; }
+    }
+    for (const l of L) {
+      const w = l.b.offsetWidth, lx = l.side === 'l' ? pad : cw - pad - w, sx = l.side === 'l' ? lx + w : lx;
+      l.b.style.transform = `translate(${lx}px,${l.ly}px)`; l.b.style.opacity = l.g.style.opacity = show;
+      l.g.firstChild.setAttribute('d', `M${sx},${l.ly + 14}L${l.x},${l.y}`);
+      l.g.lastChild.setAttribute('cx', l.x); l.g.lastChild.setAttribute('cy', l.y);
+    }
+  }
+
+  function tick(ms) {
+    if (!playing) return;
+    const dt = ms - last; last = ms;
+    if (dt < 1000) { slow = slow*.9 + dt*.1; if (slow > 32 && sharp > .6) { sharp = Math.max(.6, sharp*.8); slow = 16; } }   // fewer pixels on slow devices
+    t = Math.min(stop, t + Math.min(.1, dt/1000));
+    draw();
+    if (t >= stop) return setPlay(false);
+    requestAnimationFrame(tick);
+  }
+  function setPlay(on) {
+    const start = on && !playing;
+    playing = on; $('play').textContent = UI[on ? 'pause' : 'play'][lang];
+    if (start) requestAnimationFrame(ms => { last = ms; slow = 16; tick(ms); });
+  }
+  // Play runs to the end of the chapter. A step button plays that one step, then waits while you talk.
+  function step(i) {
+    const s = STEPS[Math.max(0, Math.min(STEPS.length - 1, i))];
+    yaw = tip = 0; stop = s.at + s.len - .02;
+    if (still) { setPlay(false); t = s.at + s.move + .6; draw(); } else { t = s.at; draw(); setPlay(true); }
+  }
+  function chapter(i) { step(STEPS.findIndex(s => s.ch === i)); if (!still) stop = span(i)[1]; }
+
+  if (!setup()) { $('fail').hidden = false; for (const q of document.querySelectorAll('main>*')) q.hidden = true; }
+  else {
+    $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { const i = +b.id.slice(5); chapter(i); $('part-' + i).focus(); } };
+    $('list').onclick = e => { const b = e.target.closest('button'); if (b) { const id = b.id; step(STEPS.findIndex(s => 'step-' + s.id === id)); $(id).focus(); } };
+    $('prev').onclick = () => step(shown - 1);
+    $('next').onclick = () => step(shown + 1);
+    $('play').onclick = () => {
+      if (playing) return setPlay(false);
+      const [a, b] = span(STEPS[shown].ch);
+      if (t >= b - .05) t = a;
+      stop = b; setPlay(true);
+    };
+    $('seek').oninput = e => { setPlay(false); t = +e.target.value; draw(); };
+    $('lang').onclick = () => { lang = 1 - lang; try { localStorage.setItem('tooth-lang', lang); } catch {} words(); draw(); };
+    $('full').hidden = !document.documentElement.requestFullscreen;
+    $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => {
+      if (!drag) return;
+      yaw += (e.clientX - drag[0])*.008; tip += (e.clientY - drag[1])*.006; tip = Math.max(-1.5, Math.min(1.5, tip));
+      drag = [e.clientX, e.clientY];
+      if (!playing) draw();
+    };
+    cv.onpointerup = cv.onpointercancel = () => drag = null;
+    addEventListener('keydown', e => {
+      if (e.target.closest?.('input') || e.key === ' ' && e.target.closest?.('button')) return;
+      if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+      if (e.key === 'ArrowRight') step(shown + 1);
+      if (e.key === 'ArrowLeft') step(shown - 1);
+    });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setPlay(false); });
+    cv.addEventListener('webglcontextrestored', () => { if (setup()) draw(); });
+    const repaint = () => { theme(); if (!gl.isContextLost()) draw(); };
+    const mo = new MutationObserver(repaint); mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
+    const ro = new ResizeObserver(repaint); ro.observe(cv);
+    theme(); chapter(0);
+  }
+}
+</script>
+</body>
+</html>
