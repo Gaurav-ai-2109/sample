@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pdf-reader": {
+      "command": "npx",
+      "args": ["-y", "@johangorter/mcp-pdf-server@0.4.2", "."]
+    }
+  }
+}
