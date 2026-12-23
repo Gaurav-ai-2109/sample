@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Five forms</title>
+<meta name="claude:search" content="A looping abstract animation in which 14,400 beads flow between five 3D shapes: globe, swell, knot, bloom and shell. Play, pause, scrub, change speed, jump to a shape, or drag to turn it. Bold flat colour fields change with each shape. Also known as generative art, a particle morph or a WebGL motion piece.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg,#e8452c);color:var(--ink,#1a0b0e);font:500 16px/1.4 "Familjen Grotesk",system-ui,sans-serif;transition:color .4s}
+canvas{display:block;flex:1 1 0;width:100%;min-height:0;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header{position:fixed;top:20px;left:24px;right:24px;pointer-events:none}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em}
+header p{margin:6px 0 0}
+#fail{position:fixed;inset:40% 24px auto;text-align:center}
+footer{flex:none;width:100%;padding:0 24px 12px;max-width:900px;margin:0 auto}
+[hidden]{display:none!important}
+#names{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#row{display:flex;justify-content:space-between}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer;text-align:left}
+#row button{min-width:64px}
+#names button[aria-current=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+button:hover{text-decoration:underline;text-underline-offset:6px}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px;border-radius:4px}
+input{appearance:none;display:block;width:100%;height:28px;margin:0;background:none;color:inherit;cursor:pointer}
+input::-webkit-slider-runnable-track{height:3px;background:currentColor}
+input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:currentColor}
+input::-moz-range-track{height:3px;background:currentColor}
+input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:currentColor}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Beads flowing between five abstract 3D shapes"></canvas>
+<header><h1>Five forms</h1><p>Drag to turn it</p></header>
+<p id="fail" hidden>This animation needs WebGL, which is turned off or unavailable in this browser.</p>
+<footer>
+  <div id="names"></div>
+  <input id="seek" type="range" min="0" max="30" step="0.01" value="0" aria-label="Position in the loop">
+  <div id="row">
+    <button id="play">Pause</button>
+    <button id="again">Replay</button>
+    <button id="speed" aria-label="Speed, 1 times">1×</button>
+    <button id="full">Full screen</button>
+  </div>
+</footer>
+
+<script type="x-shader" id="vs">
+precision highp float;
+attribute vec4 a;      // index 0..1, golden angle, grid x, grid z
+attribute vec3 r;      // per-bead random
+uniform float A, B, M, W, S, AR;   // from, to, progress, loop phase, px scale, aspect
+uniform vec2 V;                    // yaw, pitch
+varying float depth, pick;
+
+vec3 knot(float s){ float q = 1. + .42*cos(3.*s); return vec3(q*cos(2.*s), q*sin(2.*s), .55*sin(3.*s)); }
+
+// Every motion uses a whole multiple of W, so the loop closes without a jump.
+vec3 form(float k){
+  float i = a.x, g = a.y;
+  if (k < .5) {                                    // globe
+    float y = 1. - 2.*i, q = sqrt(max(0., 1. - y*y));
+    return vec3(q*cos(g), y, q*sin(g)) * (1.25 + .13*sin(y*9. - W*8.) * cos(3.*g + W*2.));
+  }
+  if (k < 1.5) {                                   // swell
+    vec2 p = vec2(a.z, a.w)*2.3;
+    return vec3(p.x, .26*sin(p.x*2.2 - W*9.) + .2*sin(p.y*2.9 + p.x + W*7.) + .1*sin(length(p)*6. - W*12.), p.y);
+  }
+  if (k < 2.5) {                                   // knot
+    float s = i*6.2831853 + W;
+    vec3 c = knot(s), t = normalize(knot(s + .01) - c), b = normalize(cross(t, vec3(0,0,1))), n = cross(b, t);
+    float h = g + W*3.;
+    return (c + (b*cos(h) + n*sin(h)) * (.25 + .05*sin(s*9. - W*12.))) * .98;
+  }
+  if (k < 3.5) {                                   // bloom
+    float q = sqrt(i);
+    float edge = 1. + .2*q*cos(g*7.);
+    return vec3(q*cos(g)*1.45*edge, .75*q*q - .4 + .13*q*sin(q*11. - W*10. + 7.*g), q*sin(g)*1.45*edge);
+  }
+  float R = sqrt(mix(1., .002, i)), t = -log(R)/.112, h = t + W*2.;   // shell: flat nautilus spiral
+  float o = R*(1. + .37*cos(g))*(1. + .035*sin(t*8. - W*6.));
+  return vec3(o*cos(h), o*sin(h), R*.42*sin(g)) * 1.12;
+}
+
+void main(){
+  float d = r.x*.45, m = clamp((M - d)/.55, 0., 1.);
+  m = m*m*m*(m*(m*6. - 15.) + 10.);
+  vec3 p = mix(form(A), form(B), m);
+  float loose = sin(m*3.14159265);
+  p += loose * (.35*(r - .5) + .4*vec3(sin(p.y*3. + r.y*2.), cos(p.z*3. + r.z*2.), sin(p.x*3. + r.x*2.)));
+  float c = cos(V.x), s = sin(V.x);
+  p.xz = mat2(c, s, -s, c) * p.xz;
+  c = cos(V.y); s = sin(V.y);
+  p.yz = mat2(c, s, -s, c) * p.yz;
+  float z = 4.8 - p.z;
+  depth = clamp((p.z + 1.5)/3., 0., 1.);
+  pick = step(.93, r.z);
+  float f = 2.55;
+  vec2 q = p.xy*f/z;
+  q *= AR > 1. ? vec2(1./AR, 1.) : vec2(1., AR);
+  gl_Position = vec4(q.x, q.y + .05, (z - 1.)/8.*2. - 1., 1.);
+  gl_PointSize = max(1.5, S*(.021 + .012*r.y)*f/z*(1. + .45*pick));
+}
+</script>
+<script type="x-shader" id="fs">
+precision highp float;
+uniform vec3 bg, bead, spot;
+varying float depth, pick;
+void main(){
+  vec2 p = gl_PointCoord*2. - 1.;
+  if (dot(p, p) > 1.) discard;
+  vec3 c = mix(bead, spot, pick);
+  c = mix(c, bg*.55, .42*smoothstep(-.1, .75, dot(p, vec2(.45, .75))));   // shaded side
+  gl_FragColor = vec4(mix(bg, c, .16 + .84*smoothstep(0., .75, depth)), 1.);
+}
+</script>
+<script>
+{
+  // Edit these: one entry per shape. pitch tips the view; colours are hex.
+  const FORMS = [
+    {name: 'Globe', pitch: .25, bg: '#e8452c', bead: '#fff0d8', spot: '#4a0d1c'},
+    {name: 'Swell', pitch: .62, bg: '#0b6470', bead: '#c4f2e6', spot: '#ffd34d'},
+    {name: 'Knot',  pitch: .3,  bg: '#f5c22e', bead: '#26327a', spot: '#e8452c'},
+    {name: 'Bloom', pitch: .85, bg: '#f4b4c6', bead: '#a5123f', spot: '#fff3c4'},
+    {name: 'Shell', pitch: .15, bg: '#27357f', bead: '#ffdcc2', spot: '#ff7a55'},
+  ];
+  const EACH = 6, MORPH = 2.6, LOOP = EACH*FORMS.length, SIDE = 120, N = SIDE*SIDE;
+
+  const $ = id => document.getElementById(id), cv = $('stage'), TAU = Math.PI*2;
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)/255);
+  const mix = (a, b, m) => a.map((x, i) => x + (b[i] - x)*m);
+  const lum = c => c.map(x => x <= .04 ? x/12.92 : ((x + .055)/1.055)**2.4).reduce((s, x, i) => s + x*[.2126, .7152, .0722][i], 0);
+  const pal = FORMS.map(f => ({bg: rgb(f.bg), bead: rgb(f.bead), spot: rgb(f.spot)}));
+
+  let gl, U, t = 1, speed = 1, last = 0, yaw = 0, tip = 0, drag = null, shown = -1;
+  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setup() {
+    gl = cv.getContext('webgl', {antialias: true, alpha: false});
+    if (!gl) return false;
+    const pr = gl.createProgram();
+    for (const [type, id] of [[gl.VERTEX_SHADER, 'vs'], [gl.FRAGMENT_SHADER, 'fs']]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, $(id).textContent.trim());
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      gl.attachShader(pr, s);
+    }
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+    gl.useProgram(pr);
+    let seed = 7;                                    // fixed seed: same frames every run
+    const rnd = () => (seed = seed*16807 % 2147483647)/2147483647;
+    const data = new Float32Array(N*7);
+    for (let i = 0; i < N; i++) data.set([
+      (i + .5)/N, i*2.399963229728653 % TAU,
+      (i % SIDE + .5)/SIDE*2 - 1, (Math.floor(i/SIDE) + .5)/SIDE*2 - 1,
+      rnd(), rnd(), rnd()], i*7);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    for (const [n, size, off] of [['a', 4, 0], ['r', 3, 16]]) {
+      const l = gl.getAttribLocation(pr, n);
+      gl.enableVertexAttribArray(l);
+      gl.vertexAttribPointer(l, size, gl.FLOAT, false, 28, off);
+    }
+    U = Object.fromEntries(['A', 'B', 'M', 'W', 'S', 'AR', 'V', 'bg', 'bead', 'spot'].map(n => [n, gl.getUniformLocation(pr, n)]));
+    gl.enable(gl.DEPTH_TEST);
+    return true;
+  }
+
+  function draw() {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth*dpr), h = Math.round(cv.clientHeight*dpr);
+    if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    gl.viewport(0, 0, w, h);
+    const k = Math.floor(t/EACH) % FORMS.length, n = (k + 1) % FORMS.length;
+    const m = Math.max(0, (t % EACH - (EACH - MORPH))/MORPH), e = m*m*(3 - 2*m);
+    const hue = Math.max(0, Math.min(1, (m - .3)/.35));   // quick colour change, so mixes never linger
+    const c = {}; for (const q of ['bg', 'bead', 'spot']) { c[q] = mix(pal[k][q], pal[n][q], hue); gl.uniform3fv(U[q], c[q]); }
+    gl.uniform1f(U.A, k); gl.uniform1f(U.B, n); gl.uniform1f(U.M, m);
+    gl.uniform1f(U.W, t/LOOP*TAU); gl.uniform1f(U.S, Math.min(w, h)); gl.uniform1f(U.AR, w/h);
+    gl.uniform2f(U.V, t/LOOP*TAU + yaw, FORMS[k].pitch + (FORMS[n].pitch - FORMS[k].pitch)*e + tip);
+    gl.clearColor(...c.bg, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, N);
+
+    document.body.style.setProperty('--ink', lum(c.bg) > .18 ? '#1a0b0e' : '#ffffff');
+    document.body.style.setProperty('--bg', `rgb(${c.bg.map(x => Math.round(x*255))})`);
+    if (document.activeElement !== $('seek') || playing) $('seek').value = t;
+    const now = m > .5 ? n : k;
+    if (now !== shown) {
+      shown = now;
+      [...$('names').children].forEach((b, i) => b.setAttribute('aria-current', i === now));
+      $('seek').setAttribute('aria-valuetext', FORMS[now].name);
+    }
+  }
+
+  function tick(ms) {
+    if (!playing) return;
+    t = (t + Math.min(.1, (ms - last)/1000)*speed) % LOOP;
+    last = ms;
+    draw();
+    requestAnimationFrame(tick);
+  }
+  function setPlay(on) {
+    const start = on && !playing;
+    playing = on;
+    $('play').textContent = on ? 'Pause' : 'Play';
+    if (start) requestAnimationFrame(ms => { last = ms; tick(ms); });
+  }
+  const go = x => { t = (x % LOOP + LOOP) % LOOP; draw(); };
+
+  $('names').innerHTML = FORMS.map((f, i) => `<button id="form-${i}">${f.name}</button>`).join('');
+  $('seek').max = LOOP - .01;
+
+  if (!setup()) { $('fail').hidden = false; document.querySelector('footer').hidden = true; }
+  else {
+    $('names').onclick = e => { const b = e.target.closest('button'); if (b) go(b.id.slice(5)*EACH); };
+    $('seek').oninput = e => { setPlay(false); go(+e.target.value); };
+    $('play').onclick = () => setPlay(!playing);
+    $('again').onclick = () => { yaw = tip = 0; go(0); setPlay(true); };
+    $('speed').onclick = e => {
+      speed = {1: 2, 2: .5, .5: 1}[speed];
+      e.target.textContent = speed + '×';
+      e.target.setAttribute('aria-label', `Speed, ${speed} times`);
+    };
+    $('full').hidden = !document.documentElement.requestFullscreen;
+    $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    document.addEventListener('fullscreenchange', () => $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen');
+    cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => {
+      if (!drag) return;
+      yaw += (e.clientX - drag[0])*.008;
+      tip = Math.max(-1.2, Math.min(1.2, tip + (e.clientY - drag[1])*.006));
+      drag = [e.clientX, e.clientY];
+      if (!playing) draw();
+    };
+    cv.onpointerup = cv.onpointercancel = () => drag = null;
+    addEventListener('keydown', e => {
+      if (e.target.closest?.('button,input')) return;
+      if (e.key === ' ') { e.preventDefault(); setPlay(!playing); }
+      if (e.key === 'ArrowRight') go(t + 1);
+      if (e.key === 'ArrowLeft') go(t - 1);
+    });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setPlay(false); });
+    cv.addEventListener('webglcontextrestored', () => { if (setup()) { draw(); setPlay(true); } });
+    const ro = new ResizeObserver(() => { if (!gl.isContextLost()) draw(); });
+    ro.observe(cv);
+    draw();
+    if (playing) { playing = false; setPlay(true); } else setPlay(false);
+  }
+}
+</script>
+</body>
+</html>
